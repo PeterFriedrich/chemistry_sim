@@ -77,3 +77,58 @@ test('test_voltaic_reversed_cell_is_non_spontaneous', () => {
   const same = R.netEquation(couple('Cu').half, couple('Cu').half);
   assert.deepEqual([same.reactants, same.products], [[], []]);
 });
+
+// Nelson Chemistry 12, section 9.5 (source `nelson-chem12` in tutoring-sources;
+// pNNNN = PDF page). Nelson's printed answers, redone with the booklet table.
+const half = (ox, red) => {
+  const h = halfReactions.find((x) => x.ox.some(([, s]) => s === ox) && x.red.some(([, s]) => s === red));
+  assert.ok(h, `${ox} → ${red} not in the table`);
+  return h;
+};
+const sorted = (side) => [...side].sort((a, b) => a[1].localeCompare(b[1]));
+
+test('test_voltaic_nelson_chem12_section_9_5_cell_potentials', () => {
+  // [page, item, cathode half, anode half, Nelson's ΔE° in V]
+  const cells = [
+    ['p0698', 'Cu–H₂ standard cell', ['Cu^2+(aq)', 'Cu(s)'], ['H^+(aq)', 'H2(g)'], 0.34],
+    ['p0699', 'H₂–Al standard cell', ['H^+(aq)', 'H2(g)'], ['Al^3+(aq)', 'Al(s)'], 1.66],
+    ['p0700', 'Figure 11, Cu–Al', ['Cu^2+(aq)', 'Cu(s)'], ['Al^3+(aq)', 'Al(s)'], 2.0],
+    ['p0701', 'Example 1, dichromate–lead', ['Cr2O7^2-(aq)', 'Cr^3+(aq)'], ['Pb^2+(aq)', 'Pb(s)'], 1.36],
+    ['p0703', 'Practice 10(a), Sn–Cr', ['Sn^2+(aq)', 'Sn(s)'], ['Cr^2+(aq)', 'Cr(s)'], 0.77],
+    ['p0703', 'Practice 10(b), sulfate/H₂SO₃–Co', ['SO4^2-(aq)', 'H2SO3(aq)'], ['Co^2+(aq)', 'Co(s)'], 0.45],
+    ['p0703', 'Practice 10(c), O₂/OH⁻–H₂/OH⁻', ['O2(g)', 'OH^-(aq)'], ['H2O(l)', 'H2(g)'], 1.23],
+    ['p0703', 'Practice 11(a), Cu–Pb', ['Cu^2+(aq)', 'Cu(s)'], ['Pb^2+(aq)', 'Pb(s)'], 0.47],
+    ['p0703', 'Practice 11(b), Ni–Zn', ['Ni^2+(aq)', 'Ni(s)'], ['Zn^2+(aq)', 'Zn(s)'], 0.5],
+    ['p0703', 'Practice 11(c), Fe³⁺–H₂', ['Fe^3+(aq)', 'Fe^2+(aq)'], ['H^+(aq)', 'H2(g)'], 0.77],
+  ];
+  for (const [page, item, c, a, dE] of cells) {
+    const E = R.cellPotential(half(...c).E, half(...a).E);
+    assert.ok(Math.abs(E - dE) < 1e-9, `${page} ${item}: ${E} vs ${dE}`);
+    assert.ok(E > 0, `${page} ${item}: Nelson's cathode must have the higher E°`);
+  }
+  // Back-solved potentials: Nelson's answer must reproduce the measured ΔE°.
+  const Cu = half('Cu^2+(aq)', 'Cu(s)').E;
+  near(R.cellPotential(Cu, -2.02), 2.36); // p0701 Example 2: E°(Sc³⁺) = −2.02 V
+  near(R.cellPotential(half('Au^3+(aq)', 'Au(s)').E, -0.34), 1.84); // p0703 Practice 12: E°(In³⁺)
+  // p0703 Practice 13: with Li⁺/Li as the zero, Cu²⁺ is +3.38 V and Zn²⁺ +2.28 V.
+  const Li = half('Li^+(aq)', 'Li(s)').E;
+  near(R.cellPotential(Cu, Li), 3.38);
+  near(R.cellPotential(half('Zn^2+(aq)', 'Zn(s)').E, Li), 2.28);
+});
+
+test('test_voltaic_nelson_chem12_section_9_5_net_equations', () => {
+  // p0693 silver–copper cell: 2 Ag⁺ + Cu → 2 Ag + Cu²⁺
+  const agcu = R.netEquation(half('Ag^+(aq)', 'Ag(s)'), half('Cu^2+(aq)', 'Cu(s)'));
+  assert.deepEqual(sorted(agcu.reactants), sorted([[2, 'Ag^+(aq)'], [1, 'Cu(s)']]));
+  assert.deepEqual(sorted(agcu.products), sorted([[2, 'Ag(s)'], [1, 'Cu^2+(aq)']]));
+  // p0694 dichromate–copper: Cr₂O₇²⁻ + 14 H⁺ + 3 Cu → 3 Cu²⁺ + 2 Cr³⁺ + 7 H₂O
+  const crcu = R.netEquation(half('Cr2O7^2-(aq)', 'Cr^3+(aq)'), half('Cu^2+(aq)', 'Cu(s)'));
+  assert.deepEqual(sorted(crcu.reactants), sorted([[1, 'Cr2O7^2-(aq)'], [14, 'H^+(aq)'], [3, 'Cu(s)']]));
+  assert.deepEqual(sorted(crcu.products), sorted([[3, 'Cu^2+(aq)'], [2, 'Cr^3+(aq)'], [7, 'H2O(l)']]));
+  assert.equal(crcu.electrons, 6);
+  // p0699 hydrogen–aluminum: 6 H⁺ + 2 Al → 3 H₂ + 2 Al³⁺, 6 e⁻
+  const hal = R.netEquation(half('H^+(aq)', 'H2(g)'), half('Al^3+(aq)', 'Al(s)'));
+  assert.deepEqual(sorted(hal.reactants), sorted([[6, 'H^+(aq)'], [2, 'Al(s)']]));
+  assert.deepEqual(sorted(hal.products), sorted([[3, 'H2(g)'], [2, 'Al^3+(aq)']]));
+  assert.equal(hal.electrons, 6);
+});
