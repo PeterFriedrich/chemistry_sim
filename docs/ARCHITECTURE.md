@@ -300,3 +300,20 @@ could mislead.
   "1 in 4 ionized" drawn is illustrative. A molecular solute's polarity comes
   from `bonding`. Mercury(I) is Hg⁺ in `naming` and Hg₂²⁺ in the solubility
   table; the lookup maps one to the other.
+
+## 8. Source material (textbooks, answer keys, student notes)
+
+This repo is public, so source material never lives here. Textbook PDFs,
+answer keys, review packages and student notes go in the **private** repo
+`PeterFriedrich/tutoring-sources` (cloned at `~/tutoring-sources`), which
+the four tutoring sites share: chemistry, physics, math-stats and
+transition. Its README holds the intake rules. Source files stay on the
+laptop and in Drive; only extracted text, a manifest and scrubbed notes are
+tracked there. Extraction (text layer first, OCR as a fallback) runs on the
+laptop.
+
+What comes back here is derived facts only: a question's numbers, its answer
+and a citation (`source_id` and page) in a test or a DECISIONS row. No
+pasted textbook text, and nothing that identifies a student (students are
+`S01`, `S02`…). Rejected: one private `-data` repo per site, which would
+duplicate the extraction tools across four sites.
