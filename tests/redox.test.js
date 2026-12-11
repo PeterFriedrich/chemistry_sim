@@ -132,3 +132,28 @@ test('test_voltaic_nelson_chem12_section_9_5_net_equations', () => {
   assert.deepEqual(sorted(hal.products), sorted([[3, 'H2(g)'], [2, 'Al^3+(aq)']]));
   assert.equal(hal.electrons, 6);
 });
+
+test('test_voltaic_nelson_chem12_section_9_5_questions_6_to_8', () => {
+  // p0704 Section 9.5 Questions; answers printed on p0811.
+  // Q6: standard cobalt–zinc cell, +0.48 V.
+  const co = cell('Zn', 'Co');
+  assert.deepEqual([co.cathode.id, co.anode.id], ['Co', 'Zn']);
+  near(co.E, 0.48);
+  // Q7(a): Cu | Cu²⁺ || Zn²⁺ | Zn, +1.10 V; SOA Cu²⁺, SRA Zn.
+  const cuzn = cell('Cu', 'Zn');
+  assert.deepEqual([cuzn.cathode.id, cuzn.anode.id], ['Cu', 'Zn']);
+  near(cuzn.E, 1.1);
+  // Q7(b): C | Cr₂O₇²⁻, H⁺ || Sn²⁺ | Sn, +1.37 V:
+  // Cr₂O₇²⁻ + 14 H⁺ + 3 Sn → 2 Cr³⁺ + 7 H₂O + 3 Sn²⁺
+  const cr = half('Cr2O7^2-(aq)', 'Cr^3+(aq)');
+  const sn = half('Sn^2+(aq)', 'Sn(s)');
+  near(R.cellPotential(cr.E, sn.E), 1.37);
+  const crsn = R.netEquation(cr, sn);
+  assert.deepEqual(sorted(crsn.reactants), sorted([[1, 'Cr2O7^2-(aq)'], [14, 'H^+(aq)'], [3, 'Sn(s)']]));
+  assert.deepEqual(sorted(crsn.products), sorted([[2, 'Cr^3+(aq)'], [7, 'H2O(l)'], [3, 'Sn^2+(aq)']]));
+  // Q8: 2 Ag⁺ + X → 2 Ag + X²⁺, ΔE° = +1.08 V, so E°(X²⁺) = 0.80 − 1.08 = −0.28 V: cobalt.
+  const Ex = half('Ag^+(aq)', 'Ag(s)').E - 1.08;
+  near(Ex, -0.28);
+  const x = halfReactions.filter((h) => Math.abs(h.E - Ex) < 1e-9 && h.ox.length === 1 && h.ox[0][1].endsWith('^2+(aq)'));
+  assert.deepEqual(x.map((h) => h.red[0][1]), ['Co(s)']);
+});
