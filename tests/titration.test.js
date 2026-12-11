@@ -4,6 +4,8 @@ import * as T from '../site/js/chem/titration.js';
 import { acids } from '../site/js/chem/acid-data.js';
 import { indicators } from '../site/js/chem/indicator-data.js';
 import { atoms, charge, count, netCharge } from './atoms.js';
+import { Kw } from '../site/js/chem/constants.js';
+import { molarMass } from '../site/js/chem/electrolysis.js';
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 const an = (id) => T.analytes.find((a) => a.id === id);
@@ -149,4 +151,104 @@ test('test_titration_exact_curve_agrees_with_the_student_method', () => {
       prev = p;
     }
   }
+});
+
+// Nelson Chemistry 12 (Alberta), Chapter 8, sections 8.1 and 8.2: printed
+// answers redone with this module. Practice answers are in the margin of the
+// page cited; Section Question answers are in Appendix E, p0811 (pNNNN = PDF
+// page). Not tested: 8.2 Q3 (percent ionization from pH, no K involved).
+const acidRow = (acid) => acids.find((a) => a.acid === acid);
+// pH of a weak acid (or weak base) solution with a K the question gives.
+const acidPH = (c, Ka) => T.pH(T.weakIonization(c, Ka).x);
+const basePH = (c, Kb) => T.pH(Kw / T.weakIonization(c, Kb).x);
+
+test('test_titration_nelson_chem12_section_8_1_strong_bases', () => {
+  const NaOH = an('NaOH');
+  // p0544 Practice 17: 0.15 mol/L NaOH → 13.18
+  assert.equal(shown(T.initialPH(NaOH, 0.15, 2)), '13.18');
+  // Practice 18: 0.032 mol/L Ba(OH)₂ gives 0.064 mol/L OH⁻ → 12.81
+  assert.equal(shown(T.initialPH(NaOH, 2 * 0.032, 2)), '12.81');
+  // Practice 19: 0.80 g Ca(OH)₂ in 100 mL → 0.108 mol/L, 0.216 mol/L OH⁻ → 13.33
+  const cCa = 0.8 / molarMass('Ca(OH)2(s)') / 0.1;
+  assert.equal(shown(T.initialPH(NaOH, 2 * cCa, 2)), '13.33');
+  // p0545 Section Q4: NaOH for 2.00 L at pH 10.35. Answer 0.018 g.
+  const c = 10 ** -(14 - 10.35);
+  assert.equal(shown(T.initialPH(NaOH, c)), '10.35');
+  assert.equal((c * 2.0 * molarMass('NaOH(s)')).toPrecision(2), '0.018');
+});
+
+test('test_titration_nelson_chem12_section_8_2_weak_acid_and_base_ph', () => {
+  // p0574 Q2: 0.18 mol/L CN⁻, Kb from the booklet's HCN row (Nelson's is the same).
+  const cyanide = { kind: 'WB', pair: acidRow('HCN(aq)') };
+  assert.equal(shown(T.initialPH(cyanide, 0.18, 2)), '11.23');
+  // [description, value, Nelson's pH as printed]
+  const cases = [
+    ['Q6 HBrO 0.200, Ka 2.5e-9', acidPH(0.2, 2.5e-9), '4.65'],
+    ['Q10 atropine 0.1, Kb 3.2e-5', basePH(0.1, 3.2e-5), '11.25'],
+    ['Q10 morphine 0.1, Kb 7.9e-7', basePH(0.1, 7.9e-7), '10.45'],
+    ['Q10 erythromycin 0.1, Kb 6.3e-6', basePH(0.1, 6.3e-6), '10.90'],
+    ['Q13 codeine 0.020, Kb 1.73e-6', basePH(0.02, 1.73e-6), '10.27'],
+    ['Q17 NH3 0.100, Kb 1.77e-5', basePH(0.1, 1.77e-5), '11.124'],
+    ['Q18 oxalate 0.0500, Kb 1.7e-10', basePH(0.05, 1.7e-10), '8.46'],
+    ['Q23a lactic 5.6 mmol/L, Ka 7.94e-5', acidPH(5.6e-3, 7.94e-5), '3.20'],
+    ['p0569 Practice 12 butanoic 0.30, Ka 1.52e-5', acidPH(0.3, 1.52e-5), '2.67'],
+    ['p0569 Practice 13 strychnine 0.001, Kb 1.0e-6', basePH(0.001, 1.0e-6), '9.5'],
+  ];
+  for (const [what, value, printed] of cases) {
+    assert.equal(value.toFixed(printed.split('.')[1].length), printed, what);
+  }
+  // Q23a: c/Ka = 71, so the quadratic; the approximation would print 3.18.
+  assert.equal(T.weakIonization(5.6e-3, 7.94e-5).method, 'quadratic');
+  // Practice 12 prints [H⁺] = 2.1 × 10⁻³ mol/L as well.
+  assert.equal(T.weakIonization(0.3, 1.52e-5).x.toPrecision(2), '0.0021');
+});
+
+test('test_titration_nelson_chem12_section_8_2_back_solved_constants', () => {
+  // Nelson's answer K, put back into the forward calculation, must reproduce
+  // the measurement the question gave.
+  // p0574 Q4: benzoic acid 0.100 mol/L, 2.5% ionized → Ka 6.3e-5
+  assert.equal((T.weakIonization(0.1, 6.3e-5).x / 0.1 * 100).toFixed(1), '2.5');
+  // Q5: HNO₂ 0.100 mol/L, pH 2.1 → Ka 7e-4
+  assert.equal(acidPH(0.1, 7e-4).toFixed(1), '2.1');
+  // Q11: propanoate 0.157 mol/L, [OH⁻] 1.1e-5 → Kb 7.7e-10
+  assert.equal(T.weakIonization(0.157, 7.7e-10).x.toPrecision(2), '0.000011');
+  // Q16: morphine 0.0100 mol/L, pH 10.10 → Kb 1.6e-6
+  assert.equal(basePH(0.01, 1.6e-6).toFixed(2), '10.10');
+  // Q21a: aniline 0.10 mol/L, pH 8.81 → Kb 4.2e-10
+  assert.equal(basePH(0.1, 4.2e-10).toFixed(2), '8.81');
+  // p0565 Practice 9 and 10: benzoic 0.25 and ascorbic 0.20 mol/L, both pH 2.40
+  assert.equal(acidPH(0.25, 6.3e-5).toFixed(2), '2.40');
+  assert.equal(acidPH(0.2, 7.9e-5).toFixed(2), '2.40');
+});
+
+test('test_titration_nelson_chem12_section_8_2_kb_differs_from_nelson_table', () => {
+  // Q12 and Q15(b) ask for Kb from an acid table: Kb = Kw / Ka of the conjugate
+  // acid. Nelson's Appendix C9 (p0796) prints different Ka for three of the four,
+  // so the booklet gives different answers; only SO₄²⁻ agrees.
+  // [conjugate acid, booklet Kb, Nelson C9 Ka, Nelson's printed Kb]
+  const cases = [
+    ['HNO2(aq)', '1.8e-11', 7.2e-4, '1.4e-11'], // Q12 nitrite
+    ['NH4^+(aq)', '1.8e-5', 5.8e-10, '1.7e-5'], // Q15 NH₃
+    ['H2S(aq)', '1.1e-7', 1.1e-7, '9.1e-8'], // Q15 HS⁻
+    ['HSO4^-(aq)', '1.0e-12', 1.0e-2, '1.0e-12'], // Q15 SO₄²⁻
+  ];
+  for (const [acid, booklet, nelsonKa, printed] of cases) {
+    assert.equal((Kw / acidRow(acid).Ka).toExponential(1), booklet, acid);
+    assert.equal((Kw / nelsonKa).toExponential(1), printed, `${acid}: Nelson's answer from Nelson's table`);
+  }
+});
+
+test('test_titration_nelson_chem12_section_8_2_booklet_rule_overrides_hundred_rule', () => {
+  // Nelson approximates when [HA]/Ka > 100 (p0559 "The Hundred Rule"); the
+  // booklet's rule is > 1000 (docs/DATA_SHEET.md §1.4), so these readouts use the
+  // quadratic and differ from the printed answers in the last digit or more.
+  // p0563 Practice 8: formic acid 0.150 mol/L, c/Ka = 833. Nelson 2.28 (approximation).
+  assert.equal(T.weakIonization(0.15, 1.8e-4).method, 'quadratic');
+  assert.equal(acidPH(0.15, 1.8e-4).toFixed(2), '2.29');
+  assert.equal(T.pH(Math.sqrt(1.8e-4 * 0.15)).toFixed(2), '2.28');
+  // Practice 7: lactic acid 0.0010 mol/L, c/Ka = 7. Nelson 3.43 is the
+  // approximation even by its own hundred rule (37% ionized); quadratic gives 3.51.
+  assert.equal(T.weakIonization(0.001, 1.4e-4).method, 'quadratic');
+  assert.equal(acidPH(0.001, 1.4e-4).toFixed(2), '3.51');
+  assert.equal(T.pH(Math.sqrt(1.4e-4 * 0.001)).toFixed(2), '3.43');
 });
