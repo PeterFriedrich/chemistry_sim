@@ -283,3 +283,162 @@ test('test_balancing_audit_fixes_hydrides_ambiguous_charges_unfixable_species_fr
   assert.ok(B.tally(r.final).balanced);
   assert.ok([...r.final.left, ...r.final.right].every(([n]) => Number.isInteger(n) && n < 100));
 });
+
+// Nelson Chemistry 12, section 9.1 (source `nelson-chem12` in tutoring-sources;
+// pNNNN = PDF page; answers in the margin). Every value was checked against the
+// rendered page. Nelson's Table 1 rules are the Chemistry 30 rules; where a
+// compound has C in two places Nelson prints the average, as the module does.
+test('test_oxidation_numbers_nelson_chem12_section_9_1', () => {
+  // [page, item, species, { element: oxidation number }]
+  const cases = [
+    ['p0653', 'SP 1', 'CH4', { C: -4, H: 1 }],
+    ['p0653', 'SP 2', 'MnO4^-', { Mn: 7, O: -2 }],
+    ['p0654', 'Example', 'Na2SO4', { Na: 1, S: 6, O: -2 }],
+    ['p0654', 'Q12a', 'SO2', { S: 4 }],
+    ['p0654', 'Q12b', 'HClO4', { Cl: 7 }],
+    ['p0654', 'Q12c', 'SO4^2-', { S: 6 }],
+    ['p0654', 'Q12d', 'Cr2O7^2-', { Cr: 6 }],
+    ['p0654', 'Q12e', 'MgI2', { I: -1 }],
+    ['p0654', 'Q12f', 'CaH2', { H: -1 }],
+    ['p0654', 'Q13a', 'N2O', { N: 1 }],
+    ['p0654', 'Q13b', 'NO', { N: 2 }],
+    ['p0654', 'Q13c', 'NO2', { N: 4 }],
+    ['p0654', 'Q13d', 'NH3', { N: -3 }],
+    ['p0654', 'Q13e', 'N2H4', { N: -2 }],
+    ['p0654', 'Q13f', 'NaNO3', { N: 5 }],
+    ['p0654', 'Q13g', 'N2', { N: 0 }],
+    ['p0654', 'Q13h', 'NH4Cl', { N: -3 }],
+    ['p0654', 'Q14a', 'C', { C: 0 }],
+    ['p0654', 'Q14b', 'C6H12O6', { C: 0 }],
+    ['p0654', 'Q14c', 'Na2CO3', { C: 4 }],
+    ['p0654', 'Q14d', 'CO', { C: 2 }],
+    // Q15 breathalyzer, every species
+    ['p0654', 'Q15', 'H^+', { H: 1 }],
+    ['p0654', 'Q15', 'C2H5OH', { C: -2, H: 1, O: -2 }],
+    ['p0654', 'Q15', 'Cr^3+', { Cr: 3 }],
+    ['p0654', 'Q15', 'CH3COOH', { C: 0, H: 1, O: -2 }],
+    ['p0654', 'Q15', 'H2O', { H: 1, O: -2 }],
+    // Q16 methane → methanol → methanal → methanoic acid → carbon dioxide
+    ['p0654', 'Q16', 'CH3OH', { C: -2 }],
+    ['p0654', 'Q16', 'CH2O', { C: 0 }],
+    ['p0654', 'Q16', 'HCOOH', { C: 2 }],
+    ['p0654', 'Q16', 'CO2', { C: 4 }],
+    ['p0656', 'Did You Know', 'C2H6', { C: -3 }],
+    ['p0656', 'Did You Know', 'C2H4', { C: -2 }],
+    ['p0657', 'Q18', 'Mn^2+', { Mn: 2 }],
+    ['p0657', 'Q19c', 'KI', { K: 1, I: -1 }],
+    ['p0657', 'Q19e', 'NaOH', { Na: 1, O: -2, H: 1 }],
+    ['p0657', 'Q19f', 'AlCl3', { Al: 3, Cl: -1 }],
+    ['p0657', 'Q19g', 'C4H10', { C: -5 / 2, H: 1 }],
+    ['p0657', 'Q19h', 'H2O2', { H: 1, O: -1 }],
+  ];
+  for (const [page, item, species, want] of cases) {
+    const on = B.oxidationNumbers(species);
+    for (const [el, v] of Object.entries(want)) assert.equal(on[el], v, `${page} ${item} ${species} ${el}`);
+  }
+  // p0657 Q19g prints C in butane as −2½.
+  assert.deepEqual(B.onFraction('C4H10', 'C'), { num: -5, den: 2 });
+});
+
+test('test_redox_analysis_nelson_chem12_section_9_1', () => {
+  const an = (left, right) => B.redoxAnalysis({ left, right });
+  const ch = (r) => r.changes.map((c) => `${c.el} ${c.from}→${c.to} ${c.kind}`).sort();
+  // p0656 SP 1: Zn + 2H⁺ → Zn²⁺ + H₂
+  assert.deepEqual(ch(an([[1, 'Zn'], [2, 'H^+']], [[1, 'Zn^2+'], [1, 'H2']])), ['H 1→0 reduced', 'Zn 0→2 oxidized']);
+  // p0656 SP 2: natural gas; O ends at −2 in both products
+  assert.deepEqual(ch(an([[1, 'CH4'], [2, 'O2']], [[1, 'CO2'], [2, 'H2O']])), ['C -4→4 oxidized', 'O 0→-2 reduced']);
+  // p0656 Example: breathalyzer, Cr +6→+3, C −2→0
+  const bre = an([[2, 'Cr2O7^2-'], [16, 'H^+'], [3, 'C2H5OH']], [[4, 'Cr^3+'], [11, 'H2O'], [3, 'CH3COOH']]);
+  assert.deepEqual(ch(bre), ['C -2→0 oxidized', 'Cr 6→3 reduced']);
+  // p0657 Q18: methanol + acidic permanganate
+  const meth = an([[5, 'CH3OH'], [2, 'MnO4^-'], [6, 'H^+']], [[5, 'CH2O'], [2, 'Mn^2+'], [8, 'H2O']]);
+  assert.deepEqual(ch(meth), ['C -2→0 oxidized', 'Mn 7→2 reduced']);
+  // p0657 Q19 (a) and (b) hold metal nitrates, whose two unknowns the rules alone don't set.
+  assert.deepEqual(ch(an([[1, 'Cl2'], [2, 'KI']], [[1, 'I2'], [2, 'KCl']])), ['Cl 0→-1 reduced', 'I -1→0 oxidized']);
+  assert.deepEqual(ch(an([[2, 'NaCl']], [[2, 'Na'], [1, 'Cl2']])), ['Cl -1→0 oxidized', 'Na 1→0 reduced']);
+  assert.equal(an([[1, 'HCl'], [1, 'NaOH']], [[1, 'HOH'], [1, 'NaCl']]).redox, false); // (e)
+  assert.deepEqual(ch(an([[2, 'Al'], [3, 'Cl2']], [[2, 'AlCl3']])), ['Al 0→3 oxidized', 'Cl 0→-1 reduced']);
+  assert.deepEqual(ch(an([[2, 'C4H10'], [13, 'O2']], [[8, 'CO2'], [10, 'H2O']])), ['C -2.5→4 oxidized', 'O 0→-2 reduced']);
+  assert.deepEqual(ch(an([[2, 'H2O2']], [[2, 'H2O'], [1, 'O2']])), ['O -1→-2 reduced', 'O -1→0 oxidized']);
+});
+
+// Nelson Chemistry 12, section 9.2 (pNNNN = PDF page; answers in the margin).
+// Each equation was checked against the rendered page. Nelson lists species,
+// not equations, in its answers; `bag` compares coefficient per species.
+test('test_balancing_nelson_chem12_section_9_2_equations', () => {
+  const bag = (list) => Object.fromEntries(list.map(([n, s]) => [s, n]));
+  const sp = ([from, to]) => ({ from, to });
+  // [page, item, half 1, half 2, medium, reactants, products]
+  const cases = [
+    ['p0661', 'SP 1', ['ClO3^-(aq)', 'Cl^-(aq)'], ['I2(aq)', 'IO3^-(aq)'], 'acidic',
+      { 'H2O(l)': 3, 'ClO3^-(aq)': 5, 'I2(aq)': 3 }, { 'Cl^-(aq)': 5, 'IO3^-(aq)': 6, 'H^+(aq)': 6 }],
+    ['p0662', 'SP 2', ['CH3OH(aq)', 'CO3^2-(aq)'], ['MnO4^-(aq)', 'MnO4^2-(aq)'], 'basic',
+      { 'OH^-(aq)': 8, 'CH3OH(aq)': 1, 'MnO4^-(aq)': 6 }, { 'CO3^2-(aq)': 1, 'MnO4^2-(aq)': 6, 'H2O(l)': 6 }],
+    ['p0663', 'Example 1', ['Cr2O7^2-(aq)', 'Cr^3+(aq)'], ['C2H5OH(aq)', 'CH3COOH(aq)'], 'acidic',
+      { 'H^+(aq)': 16, 'Cr2O7^2-(aq)': 2, 'C2H5OH(aq)': 3 }, { 'Cr^3+(aq)': 4, 'CH3COOH(aq)': 3, 'H2O(l)': 11 }],
+    ['p0663', 'Example 2', ['NO2^-(aq)', 'NO3^-(aq)'], ['I2(aq)', 'I^-(aq)'], 'basic',
+      { 'OH^-(aq)': 2, 'NO2^-(aq)': 1, 'I2(aq)': 1 }, { 'NO3^-(aq)': 1, 'I^-(aq)': 2, 'H2O(l)': 1 }],
+    ['p0663', 'Q2a', ['Cr2O7^2-(aq)', 'Cr^3+(aq)'], ['Cl^-(aq)', 'Cl2(aq)'], 'acidic',
+      { 'Cr2O7^2-(aq)': 1, 'Cl^-(aq)': 6, 'H^+(aq)': 14 }, { 'Cr^3+(aq)': 2, 'Cl2(aq)': 3, 'H2O(l)': 7 }],
+    ['p0663', 'Q2b', ['IO3^-(aq)', 'I2(s)'], ['HSO3^-(aq)', 'SO4^2-(aq)'], 'acidic',
+      { 'IO3^-(aq)': 2, 'HSO3^-(aq)': 5 }, { 'SO4^2-(aq)': 5, 'I2(s)': 1, 'H^+(aq)': 3, 'H2O(l)': 1 }],
+    // Nelson's printed answer leaves out the 1 SO₂.
+    ['p0663', 'Q2c', ['HBr(aq)', 'Br2(l)'], ['H2SO4(aq)', 'SO2(g)'], 'acidic',
+      { 'HBr(aq)': 2, 'H2SO4(aq)': 1 }, { 'SO2(g)': 1, 'Br2(l)': 1, 'H2O(l)': 2 }],
+    ['p0663', 'Q3a', ['MnO4^-(aq)', 'MnO2(s)'], ['SO3^2-(aq)', 'SO4^2-(aq)'], 'basic',
+      { 'MnO4^-(aq)': 2, 'SO3^2-(aq)': 3, 'H2O(l)': 1 }, { 'SO4^2-(aq)': 3, 'MnO2(s)': 2, 'OH^-(aq)': 2 }],
+    ['p0663', 'Q3b', ['ClO3^-(aq)', 'Cl^-(aq)'], ['N2H4(aq)', 'NO(g)'], 'basic',
+      { 'ClO3^-(aq)': 4, 'N2H4(aq)': 3 }, { 'NO(g)': 6, 'Cl^-(aq)': 4, 'H2O(l)': 6 }],
+    ['p0667', 'SP', ['Fe^2+(aq)', 'Fe^3+(aq)'], ['Cr2O7^2-(aq)', 'Cr^3+(aq)'], 'acidic',
+      { 'Fe^2+(aq)': 6, 'H^+(aq)': 14, 'Cr2O7^2-(aq)': 1 }, { 'Cr^3+(aq)': 2, 'H2O(l)': 7, 'Fe^3+(aq)': 6 }],
+    ['p0667', 'Example', ['MnO4^-(aq)', 'MnO2(s)'], ['C2O4^2-(aq)', 'CO2(g)'], 'basic',
+      { 'H2O(l)': 4, 'MnO4^-(aq)': 2, 'C2O4^2-(aq)': 3 }, { 'MnO2(s)': 2, 'CO2(g)': 6, 'OH^-(aq)': 8 }],
+    ['p0668', 'Q6a', ['Zn(s)', 'Zn^2+(aq)'], ['NO3^-(aq)', 'NH4^+(aq)'], 'acidic',
+      { 'Zn(s)': 4, 'NO3^-(aq)': 1, 'H^+(aq)': 10 }, { 'NH4^+(aq)': 1, 'Zn^2+(aq)': 4, 'H2O(l)': 3 }],
+    ['p0668', 'Q6b', ['Cl2(aq)', 'Cl^-(aq)'], ['SO2(g)', 'SO4^2-(aq)'], 'acidic',
+      { 'Cl2(aq)': 1, 'SO2(g)': 1, 'H2O(l)': 2 }, { 'Cl^-(aq)': 2, 'SO4^2-(aq)': 1, 'H^+(aq)': 4 }],
+    ['p0668', 'Q7a', ['MnO4^-(aq)', 'MnO2(s)'], ['I^-(aq)', 'I2(s)'], 'basic',
+      { 'MnO4^-(aq)': 2, 'I^-(aq)': 6, 'H2O(l)': 4 }, { 'MnO2(s)': 2, 'I2(s)': 3, 'OH^-(aq)': 8 }],
+    ['p0668', 'Q7b', ['CN^-(aq)', 'CNO^-(aq)'], ['IO3^-(aq)', 'I^-(aq)'], 'basic',
+      { 'CN^-(aq)': 3, 'IO3^-(aq)': 1 }, { 'I^-(aq)': 1, 'CNO^-(aq)': 3 }],
+    // Disproportionation: both halves start from OCl⁻.
+    ['p0668', 'Q7c', ['OCl^-(aq)', 'Cl^-(aq)'], ['OCl^-(aq)', 'ClO3^-(aq)'], 'basic',
+      { 'OCl^-(aq)': 3 }, { 'Cl^-(aq)': 2, 'ClO3^-(aq)': 1 }],
+  ];
+  for (const [page, item, h1, h2, medium, reactants, products] of cases) {
+    const c = B.combine(sp(h1), sp(h2), medium);
+    assert.equal(c.problem, null, `${page} ${item}`);
+    assert.deepEqual(bag(c.net.reactants), reactants, `${page} ${item} reactants`);
+    assert.deepEqual(bag(c.net.products), products, `${page} ${item} products`);
+    // Nelson teaches the oxidation-number method first; it must agree. CN⁻ has
+    // two unknowns (C and N), so the rules alone can't do Q7b that way.
+    if (item === 'Q7b') continue;
+    // It lists a species once per half (Q7c: 2 OCl⁻ + 1 OCl⁻), so sum them.
+    const sum = (list) => list.reduce((acc, [n, s]) => ({ ...acc, [s]: (acc[s] ?? 0) + n }), {});
+    const o = B.balanceByOxidationNumbers(sp(h1), sp(h2), medium);
+    assert.deepEqual(sum(o.final.left), reactants, `${page} ${item} by oxidation numbers`);
+    assert.deepEqual(sum(o.final.right), products, `${page} ${item} by oxidation numbers`);
+  }
+});
+
+test('test_balancing_nelson_chem12_section_9_2_half_reactions', () => {
+  const bag = (list) => Object.fromEntries(list.map(([n, s]) => [s, n]));
+  const half = (from, to, medium) => B.balanceHalf({ from, to }, medium);
+  // p0664 SP 1: e⁻ + H⁺ + HNO₂ → NO + H₂O, a reduction
+  const hno2 = half('HNO2(aq)', 'NO(g)', 'acidic');
+  assert.equal(hno2.reduction, true);
+  assert.deepEqual([bag(hno2.half.ox), hno2.half.e, bag(hno2.half.red)], [{ 'HNO2(aq)': 1, 'H^+(aq)': 1 }, 1, { 'NO(g)': 1, 'H2O(l)': 1 }]);
+  // p0664–p0665 SP 2: 2OH⁻ + 2Cu → Cu₂O + H₂O + 2e⁻, an oxidation
+  const cu = half('Cu(s)', 'Cu2O(s)', 'basic');
+  assert.equal(cu.reduction, false);
+  assert.deepEqual([bag(cu.half.red), cu.half.e, bag(cu.half.ox)], [{ 'Cu(s)': 2, 'OH^-(aq)': 2 }, 2, { 'Cu2O(s)': 1, 'H2O(l)': 1 }]);
+  // p0665 Example: Nelson prints 4H₂O + Cl₂ → 2ClO₄⁻ + 8H⁺ + 8e⁻, which does not
+  // balance (O 4 vs 8). Correct: 8H₂O + Cl₂ → 2ClO₄⁻ + 16H⁺ + 14e⁻, an oxidation.
+  const clo4 = half('Cl2(aq)', 'ClO4^-(aq)', 'acidic');
+  assert.equal(clo4.reduction, false);
+  assert.deepEqual([bag(clo4.half.red), clo4.half.e, bag(clo4.half.ox)], [{ 'Cl2(aq)': 1, 'H2O(l)': 8 }, 14, { 'ClO4^-(aq)': 2, 'H^+(aq)': 16 }]);
+  // p0665 Example: MnO₄⁻ + 2H₂O + 3e⁻ → MnO₂ + 4OH⁻, a reduction
+  const mno2 = half('MnO4^-(aq)', 'MnO2(s)', 'basic');
+  assert.equal(mno2.reduction, true);
+  assert.deepEqual([bag(mno2.half.ox), mno2.half.e, bag(mno2.half.red)], [{ 'MnO4^-(aq)': 1, 'H2O(l)': 2 }, 3, { 'MnO2(s)': 1, 'OH^-(aq)': 4 }]);
+});
