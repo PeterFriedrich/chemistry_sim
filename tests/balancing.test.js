@@ -283,3 +283,81 @@ test('test_balancing_audit_fixes_hydrides_ambiguous_charges_unfixable_species_fr
   assert.ok(B.tally(r.final).balanced);
   assert.ok([...r.final.left, ...r.final.right].every(([n]) => Number.isInteger(n) && n < 100));
 });
+
+// Nelson Chemistry 12, section 9.1 (source `nelson-chem12` in tutoring-sources;
+// pNNNN = PDF page; answers in the margin). Every value was checked against the
+// rendered page. Nelson's Table 1 rules are the Chemistry 30 rules; where a
+// compound has C in two places Nelson prints the average, as the module does.
+test('test_oxidation_numbers_nelson_chem12_section_9_1', () => {
+  // [page, item, species, { element: oxidation number }]
+  const cases = [
+    ['p0653', 'SP 1', 'CH4', { C: -4, H: 1 }],
+    ['p0653', 'SP 2', 'MnO4^-', { Mn: 7, O: -2 }],
+    ['p0654', 'Example', 'Na2SO4', { Na: 1, S: 6, O: -2 }],
+    ['p0654', 'Q12a', 'SO2', { S: 4 }],
+    ['p0654', 'Q12b', 'HClO4', { Cl: 7 }],
+    ['p0654', 'Q12c', 'SO4^2-', { S: 6 }],
+    ['p0654', 'Q12d', 'Cr2O7^2-', { Cr: 6 }],
+    ['p0654', 'Q12e', 'MgI2', { I: -1 }],
+    ['p0654', 'Q12f', 'CaH2', { H: -1 }],
+    ['p0654', 'Q13a', 'N2O', { N: 1 }],
+    ['p0654', 'Q13b', 'NO', { N: 2 }],
+    ['p0654', 'Q13c', 'NO2', { N: 4 }],
+    ['p0654', 'Q13d', 'NH3', { N: -3 }],
+    ['p0654', 'Q13e', 'N2H4', { N: -2 }],
+    ['p0654', 'Q13f', 'NaNO3', { N: 5 }],
+    ['p0654', 'Q13g', 'N2', { N: 0 }],
+    ['p0654', 'Q13h', 'NH4Cl', { N: -3 }],
+    ['p0654', 'Q14a', 'C', { C: 0 }],
+    ['p0654', 'Q14b', 'C6H12O6', { C: 0 }],
+    ['p0654', 'Q14c', 'Na2CO3', { C: 4 }],
+    ['p0654', 'Q14d', 'CO', { C: 2 }],
+    // Q15 breathalyzer, every species
+    ['p0654', 'Q15', 'H^+', { H: 1 }],
+    ['p0654', 'Q15', 'C2H5OH', { C: -2, H: 1, O: -2 }],
+    ['p0654', 'Q15', 'Cr^3+', { Cr: 3 }],
+    ['p0654', 'Q15', 'CH3COOH', { C: 0, H: 1, O: -2 }],
+    ['p0654', 'Q15', 'H2O', { H: 1, O: -2 }],
+    // Q16 methane → methanol → methanal → methanoic acid → carbon dioxide
+    ['p0654', 'Q16', 'CH3OH', { C: -2 }],
+    ['p0654', 'Q16', 'CH2O', { C: 0 }],
+    ['p0654', 'Q16', 'HCOOH', { C: 2 }],
+    ['p0654', 'Q16', 'CO2', { C: 4 }],
+    ['p0656', 'Did You Know', 'C2H6', { C: -3 }],
+    ['p0656', 'Did You Know', 'C2H4', { C: -2 }],
+    ['p0657', 'Q18', 'Mn^2+', { Mn: 2 }],
+    ['p0657', 'Q19c', 'KI', { K: 1, I: -1 }],
+    ['p0657', 'Q19e', 'NaOH', { Na: 1, O: -2, H: 1 }],
+    ['p0657', 'Q19f', 'AlCl3', { Al: 3, Cl: -1 }],
+    ['p0657', 'Q19g', 'C4H10', { C: -5 / 2, H: 1 }],
+    ['p0657', 'Q19h', 'H2O2', { H: 1, O: -1 }],
+  ];
+  for (const [page, item, species, want] of cases) {
+    const on = B.oxidationNumbers(species);
+    for (const [el, v] of Object.entries(want)) assert.equal(on[el], v, `${page} ${item} ${species} ${el}`);
+  }
+  // p0657 Q19g prints C in butane as −2½.
+  assert.deepEqual(B.onFraction('C4H10', 'C'), { num: -5, den: 2 });
+});
+
+test('test_redox_analysis_nelson_chem12_section_9_1', () => {
+  const an = (left, right) => B.redoxAnalysis({ left, right });
+  const ch = (r) => r.changes.map((c) => `${c.el} ${c.from}→${c.to} ${c.kind}`).sort();
+  // p0656 SP 1: Zn + 2H⁺ → Zn²⁺ + H₂
+  assert.deepEqual(ch(an([[1, 'Zn'], [2, 'H^+']], [[1, 'Zn^2+'], [1, 'H2']])), ['H 1→0 reduced', 'Zn 0→2 oxidized']);
+  // p0656 SP 2: natural gas; O ends at −2 in both products
+  assert.deepEqual(ch(an([[1, 'CH4'], [2, 'O2']], [[1, 'CO2'], [2, 'H2O']])), ['C -4→4 oxidized', 'O 0→-2 reduced']);
+  // p0656 Example: breathalyzer, Cr +6→+3, C −2→0
+  const bre = an([[2, 'Cr2O7^2-'], [16, 'H^+'], [3, 'C2H5OH']], [[4, 'Cr^3+'], [11, 'H2O'], [3, 'CH3COOH']]);
+  assert.deepEqual(ch(bre), ['C -2→0 oxidized', 'Cr 6→3 reduced']);
+  // p0657 Q18: methanol + acidic permanganate
+  const meth = an([[5, 'CH3OH'], [2, 'MnO4^-'], [6, 'H^+']], [[5, 'CH2O'], [2, 'Mn^2+'], [8, 'H2O']]);
+  assert.deepEqual(ch(meth), ['C -2→0 oxidized', 'Mn 7→2 reduced']);
+  // p0657 Q19 (a) and (b) hold metal nitrates, whose two unknowns the rules alone don't set.
+  assert.deepEqual(ch(an([[1, 'Cl2'], [2, 'KI']], [[1, 'I2'], [2, 'KCl']])), ['Cl 0→-1 reduced', 'I -1→0 oxidized']);
+  assert.deepEqual(ch(an([[2, 'NaCl']], [[2, 'Na'], [1, 'Cl2']])), ['Cl -1→0 oxidized', 'Na 1→0 reduced']);
+  assert.equal(an([[1, 'HCl'], [1, 'NaOH']], [[1, 'HOH'], [1, 'NaCl']]).redox, false); // (e)
+  assert.deepEqual(ch(an([[2, 'Al'], [3, 'Cl2']], [[2, 'AlCl3']])), ['Al 0→3 oxidized', 'Cl 0→-1 reduced']);
+  assert.deepEqual(ch(an([[2, 'C4H10'], [13, 'O2']], [[8, 'CO2'], [10, 'H2O']])), ['C -2.5→4 oxidized', 'O 0→-2 reduced']);
+  assert.deepEqual(ch(an([[2, 'H2O2']], [[2, 'H2O'], [1, 'O2']])), ['O -1→-2 reduced', 'O -1→0 oxidized']);
+});
