@@ -16,7 +16,7 @@ symptom before acting on it.
 
 ### Before tutoring with it
 
-- [ ] **Owner walkthrough of every sim against hand calculations.** SPEC_phase1.md §5 criterion 5: default settings for each sim, compute the readouts by hand with the booklet, confirm they match. Done when each sim has a ✓ (or a bug filed) here. `calorimetry`: ☐ `hess`: ☐ `voltaic`: ☐ `electrolysis`: ☐ `titration`: ☐ `lechatelier`: ☐ `organic`: ☐ `bronsted`: ☐ `fuel`: ☐ `activation`: ☐ `spontaneity`: ☐ `balancing`: ☐ `periodic`: ☐ `naming`: ☐ `bonding`: ☐ `forces`: ☐ `gaslaws`: ☐ `dissociation`: ☐
+- [ ] **Owner walkthrough of every sim against hand calculations.** SPEC_phase1.md §5 criterion 5: default settings for each sim, compute the readouts by hand with the booklet, confirm they match. Done when each sim has a ✓ (or a bug filed) here. `calorimetry`: ☐ `hess`: ☐ `voltaic`: ☐ `electrolysis`: ☐ `cells`: ☐ `titration`: ☐ `lechatelier`: ☐ `organic`: ☐ `bronsted`: ☐ `fuel`: ☐ `activation`: ☐ `spontaneity`: ☐ `balancing`: ☐ `periodic`: ☐ `naming`: ☐ `bonding`: ☐ `forces`: ☐ `gaslaws`: ☐ `dissociation`: ☐
 - [ ] **Map sims to program-of-studies outcomes.** Units are matched by title only; check specific outcome codes against the Alberta Education programs of study before showing them on a page.
 
 ### Phase 1 simulations (one per bullet; propose each first — CLAUDE.md)
@@ -50,6 +50,8 @@ symptom before acting on it.
 ## Done
 
 Closed items moved out of `## Open work` live in **`docs/TODO_archive.md`** — one line each below, reasoning there.
+
+- [x] **Chemistry 30 B: `cells` — built 2026-12-12 (DECISIONS row): assemble a voltaic or electrolytic cell from parts; wrong builds explained** — BUILT 2026-12-12 · no archive body (built in one session, reasoning in the DECISIONS row)
 
 - [x] **Chemistry 20 C: `dissociation` — built 2026-10-07 (SPEC_chem20.md §2, DECISIONS row): ions in water, equations, [ion] = count × c, electrolytes, solub** — BUILT 2026-10-07 · `docs/TODO_archive.md`
 
