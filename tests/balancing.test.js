@@ -442,3 +442,22 @@ test('test_balancing_nelson_chem12_section_9_2_half_reactions', () => {
   assert.equal(mno2.reduction, true);
   assert.deepEqual([bag(mno2.half.ox), mno2.half.e, bag(mno2.half.red)], [{ 'MnO4^-(aq)': 1, 'H2O(l)': 2 }, 3, { 'MnO2(s)': 1, 'OH^-(aq)': 4 }]);
 });
+
+test('test_balancing_typed_water_cancels_across', async () => {
+  // Class notes (Chem 30 Unit B, p21): H2S + O2 → SO2 + H2O pairs O2 with H2O,
+  // so the oxygen step used to leave 4 H2O on the left and 6 on the right.
+  const { elements } = await import('../site/js/chem/elements-data.js');
+  const bag = (list) => Object.fromEntries(list.map(([n, s]) => [s, n]));
+  const solve = (x, m = 'acidic') => {
+    const e = B.parseEquation(x, elements);
+    const p = B.pairHalves(e.left, e.right);
+    const r = B.balanceByOxidationNumbers(p.pairs[0], p.pairs[1], m);
+    assert.ok(B.tally(r.final).balanced, x);
+    return [bag(r.final.left), bag(r.final.right)];
+  };
+  assert.deepEqual(solve('H2S + O2 -> SO2 + H2O'), [{ O2: 3, H2S: 2 }, { 'H2O(l)': 2, SO2: 2 }]);
+  // The notes' other worked balancings, unchanged by the cancel.
+  assert.deepEqual(solve('H2S + H2O2 -> S8 + H2O'), [{ H2O2: 8, H2S: 8 }, { 'H2O(l)': 16, S8: 1 }]);
+  assert.deepEqual(solve('As4 + OCl- -> H3AsO4 + Cl-'), [{ 'OCl^-': 10, As4: 1, 'H2O(l)': 6 }, { 'Cl^-': 10, H3AsO4: 4 }]);
+  assert.deepEqual(solve('CrO4 2- + Cl- -> Cr3+ + ClO2-'), [{ 'CrO4^2-': 4, 'Cl^-': 3, 'H^+(aq)': 20 }, { 'Cr^3+': 4, 'ClO2^-': 3, 'H2O(l)': 10 }]);
+});
