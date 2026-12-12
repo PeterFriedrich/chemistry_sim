@@ -125,6 +125,14 @@ export const sims = [
     concepts: ['SOA and SRA with water', 'minimum voltage', 'Q = It, n = Q/F'],
   },
   {
+    id: 'cells',
+    course: 'c30',
+    unit: 'B',
+    title: 'Assemble a Cell: Voltaic or Electrolytic',
+    summary: 'Build a cell from parts: electrodes, solutions, a salt bridge, and a wire, voltmeter or power supply. A complete voltaic cell runs and shows its cathode, anode and E°cell; add a supply and it becomes electrolytic. Leave a part out or choose the wrong one and the sim says why nothing flows.',
+    concepts: ['parts of a cell', 'voltaic vs electrolytic', 'electrode signs', 'SOA and SRA', 'minimum voltage'],
+  },
+  {
     id: 'spontaneity',
     course: 'c30',
     unit: 'B',

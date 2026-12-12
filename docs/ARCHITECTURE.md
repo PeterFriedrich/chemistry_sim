@@ -178,6 +178,21 @@ could mislead.
   voltage is −E°<sub>cell</sub>, with no overvoltage. Gas products are reported
   in mol only, since the booklet prints no molar volume. Bubbles, the plating
   coat and the dissolving anode are decoration.
+- **Assembling a cell** (`chem/cells.js`): the parts are bench electrodes (the
+  metals of `spontaneity`, plus Pt, graphite and the hydrogen electrode),
+  solutions without chlorides (the `electrolysis` reason) plus distilled water and
+  sugar solution, a KNO₃ or sugar salt bridge or none, and a wire, voltmeter or
+  power supply. Every missing or wrong part is reported, not blocked. An
+  electrode that reacts with its own solution is flagged (water as the SOA left
+  out, so Mg | Mg²⁺ still works), and no current goes through the wire. With no
+  supply, water is **not** listed, as in Nelson's galvanic-cell analyses (pp.
+  697–705), so matched half-cells give `voltaic`'s answer (Al | Mg is +0.71 V,
+  not +1.54 V with water as the SOA). With a supply, water is listed, the +
+  terminal's electrode is the anode, and the cell runs when the supply gives at
+  least −E°<sub>cell</sub> (rounded to 0.01 V); a supply pushing the
+  spontaneous way runs the cell as voltaic. Standard conditions, no overvoltage,
+  no dissolved O₂. The electron stream, bridge ions, bubbles and electrode wear
+  are decoration.
 - **Balancing redox equations** (`chem/balancing.js`): preset skeleton
   half-reactions (one species each side, from textbook questions, not the
   booklet) balanced by the half-reaction method, one snapshot per step:
