@@ -99,10 +99,18 @@ function keyAtoms(sk) {
 }
 
 // O with H2O, then H with H+: the lists after each, and dH (H+ on the right when > 0).
+// Water already in the skeleton (H2S + O2 → SO2 + H2O pairs O2 with H2O) can
+// end up on both sides; students cancel it, so the method does too.
+function cancelAcross(left, right, sp) {
+  const n = (list) => list.find(([, s]) => s === sp)?.[0] ?? 0;
+  const c = Math.min(n(left), n(right));
+  const less = (list) => list.map(([m, s]) => [s === sp ? m - c : m, s]).filter(([m, s]) => s !== sp || m > 0);
+  return c ? [less(left), less(right)] : [left, right];
+}
+
 function waterAndHydrogen(left, right) {
   const dO = count(left, 'O') - count(right, 'O');
-  const wL = add(left, -dO, WATER);
-  const wR = add(right, dO, WATER);
+  const [wL, wR] = cancelAcross(add(left, -dO, WATER), add(right, dO, WATER), WATER);
   const dH = count(wL, 'H') - count(wR, 'H');
   return { water: [wL, wR], hydrogen: [add(wL, -dH, HPLUS), add(wR, dH, HPLUS)], dH };
 }

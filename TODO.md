@@ -42,6 +42,13 @@ symptom before acting on it.
 
 - [ ] Extend the DATA_SHEET guards: compare §1.8's mass column with `M`/`isotope` (today only spot-checked), and §1.12's "or ClO⁻" with `alt`. Build Pb's expected value from `M`, not a literal (the audit's own script missed a seeded Pb error that way). Optionally print Pb as `207.2*` in §1.8.
 
+### From the 2026-12-12 class-notes audit (docs/FINDINGS_unitB_class_notes.md)
+
+- [ ] **Owner: chloride anomaly as a rule** in `electrolysis` and `cells` (Cl⁻ beats H₂O as the SRA, as the class notes teach), so NaCl(aq) and CoCl₂ builds are possible; this reopens the 2026-09-25 DECISIONS row.
+- [ ] **Owner: water in voltaic cells** (`cells`, `voltaic`): checking the class notes; the S18 question.
+- [ ] `oxidationNumbers` for salts with two unfixed elements ((NH₄)₂SO₄, CuSO₄): split them into their ions first, as classes do. This also unblocks Cu₂O + H₂SO₄ disproportionation. Merges the S17 "metal nitrates" item.
+- [ ] Disproportionation in `balancing` (Cl₂ + OH⁻, Cu₂O), and redox titration stoichiometry (MnO₄⁻ / Cr₂O₇²⁻): propose a mode or sim for each, or decide that neither needs one.
+
 ### Tidy-ups from the setup
 
 - [ ] **`fmt()` hides significant figures in round numbers ≥ 10<sup>sig</sup>**: `fmt(1000, 3)` prints "1000", not "1.00 × 10³" (toPrecision's e-notation is converted back on purpose). Changing it alters readouts in every sim (e.g. calorimetry's joules), so propose first. `lechatelier`'s chromate preset was chosen to avoid it. It already shows at `electrolysis` defaults ("1800 s", "1800 C") and in `hess` at n = 1 mol (propane "−2220 kJ"); full list in docs/FINDINGS_readouts.md.
