@@ -45,7 +45,6 @@ symptom before acting on it.
 ### From the 2026-12-12 class-notes audit (docs/FINDINGS_unitB_class_notes.md)
 
 - [ ] **Owner: chloride anomaly as a rule** in `electrolysis` and `cells` (Cl⁻ beats H₂O as the SRA, as the class notes teach), so NaCl(aq) and CoCl₂ builds are possible; this reopens the 2026-09-25 DECISIONS row.
-- [ ] **Owner: water in voltaic cells** (`cells`, `voltaic`): checking the class notes; the S18 question.
 - [ ] `oxidationNumbers` for salts with two unfixed elements ((NH₄)₂SO₄, CuSO₄): split them into their ions first, as classes do. This also unblocks Cu₂O + H₂SO₄ disproportionation. Merges the S17 "metal nitrates" item.
 - [ ] Disproportionation in `balancing` (Cl₂ + OH⁻, Cu₂O), and redox titration stoichiometry (MnO₄⁻ / Cr₂O₇²⁻): propose a mode or sim for each, or decide that neither needs one.
 
