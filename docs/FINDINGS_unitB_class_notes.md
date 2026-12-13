@@ -64,9 +64,14 @@ on screen.
    by oxidation numbers (p21). The typed mode asks for net ionic
    (`test_balancing_typed_skeleton_equation_by_oxidation_numbers` asserts the
    refusal). That's deliberate, but students will type the molecular form.
-5. **Water in voltaic cells:** still open. The notes' 5-step method lists H2O
-   for any (aq) mixture (p12), but their voltaic examples are blank. Asked
-   the owner 2026-12-12.
+5. **Water in voltaic cells:** settled 2026-12-13. The notes' 5-step method
+   lists H2O for any (aq) mixture (p12), but their voltaic examples are blank.
+   The owner's filled-in notes (p27 cells, p30) list only the entities the
+   question names: H2O appears only inside the MnO4⁻ half-reaction, copied
+   from the table. This matches the current convention
+   (`test_cells_water_is_listed_only_with_a_supply`). No cell in pp. 24–37
+   would change with water (p30 Q2's Zn²⁺ is −0.76 V, just above water's
+   −0.83 V), so this is the class's habit, not a deciding answer.
 
 ## Coverage gaps: topics in the notes with no sim
 - Building a redox table from reaction data or a reaction grid (pp. 10–12):
